@@ -59,6 +59,12 @@
     ingestSample: function () {
       return request("/api/ingest/sample_oru", { method: "POST", body: "{}" });
     },
+    ingestSlg03: function () {
+      return request("/api/ingest/sample_slg03", { method: "POST", body: "{}" });
+    },
+    ingestSlg03Batch: function () {
+      return request("/api/ingest/sample_slg03_batch", { method: "POST", body: "{}" });
+    },
     archive: function () {
       return request("/api/archive");
     },

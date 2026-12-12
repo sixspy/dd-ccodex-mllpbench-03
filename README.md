@@ -52,4 +52,24 @@ python scripts/count_loc.py
 
 ## 切口空桩（段型目录）
 
-共 15 个 slug，见 `ops/plans/50-52_系统存储_畸形字节流_三仓切口规划.md` 中 `51-mllpbench` 表；`wired()` 均为 `false`，供后续功能题埋雷。
+共 15 个 slug，见 `ops/plans/50-52_系统存储_畸形字节流_三仓切口规划.md` 中 `51-mllpbench` 表；除下列已接线切口外，其余 `wired()` 均为 `false`，供后续功能题埋雷。
+
+### mllpbench-03 · SEG · seg_len_lie（已接线，乙路径）
+
+SEG 段带长度头 `SEG|LEN|<声明字节长度>|`，检验口按字节对账
+（`backend/mllpbench/hl7/seg_len_audit.py`）：声明长度 > 实际剩余字节余量判
+`seg_len_lie_over`，短报判 `seg_len_lie_under`，声明值不可解析判
+`seg_len_lie_bad_decl`。
+
+落库策略拍定**乙路径 `reject_corridor_isolate`**（甲路径整批连坐明确禁用，
+常量 `DISALLOWED_POLICY` 留档）：
+
+- 虚报段消息单独剥入**拒收廊**持久化留证（原报、字节数、口径入 detail），
+  **正式落地册零增、不占在途深度**；
+- 同批 MLLP 字节包里各段长度吻合的合规消息照常升册，拒收与落地各自计账；
+- 双通道并发同一虚报段经存储写锁串行化，两边均拒、无一双升册。
+
+复现样本：`fixtures/hl7_samples/ml_slg_03.hl7`（控制号 ML-SLG-03，声明 5000 字节、
+实际余量 16 字节，越界 4984 字节），同批混装包 `fixtures/bytes/ml_slg_03_batch.b64`。
+检验口端点：`POST /api/ingest/sample_slg03` 与 `/api/ingest/sample_slg03_batch`。
+运行时验证见 `tests/test_seg_len_lie.py`（含 400 轮轰炸零崩溃与拒收尾延迟预算）。

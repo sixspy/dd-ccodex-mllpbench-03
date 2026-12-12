@@ -17,6 +17,7 @@ from mllpbench.hl7.validators import (
 )
 from mllpbench.ledger.book import LandingBook
 from mllpbench.ledger.status_codes import IN_TRANSIT, LANDED, REJECTED
+from mllpbench.hl7.seg_len_audit import LANDING_POLICY, REJECT_REASON, SEG_LEN_ISSUES
 from mllpbench.router.engine import RouterEngine
 from mllpbench.settings import QUEUE_HARD_LIMIT, QUEUE_SOFT_LIMIT
 from mllpbench.store.repos import PatientRepo, QueueStatsRepo, RejectRepo, dumps_issues
@@ -64,6 +65,24 @@ class IngestPipeline:
         control_id = msg.control_id()
         report.control_id = control_id
         report.issues.extend(msg.issues)
+        # 切口 mllpbench-03 · 乙路径（reject_corridor_isolate）：
+        # 段声明字节长度不实的消息只剥入拒收廊持久化留证，
+        # 不写正式落地册、不占在途深度；同批合规消息由后续帧照常升册。
+        seg_len_hits = [code for code in report.issues if code in SEG_LEN_ISSUES]
+        if seg_len_hits:
+            detail = {
+                "policy": LANDING_POLICY,
+                "issues": seg_len_hits,
+                "payload_text": text,
+                "byte_size": len(text.encode("utf-8")),
+            }
+            self.rejects.add(
+                control_id,
+                REJECT_REASON,
+                json.dumps(detail, ensure_ascii=False),
+            )
+            report.status = REJECTED
+            return report
         report.issues.extend(validate_structure(msg))
         report.issues.extend(validate_version(msg))
         report.issues.extend(validate_pid_registered(msg, self.patients.all_ids()))

@@ -12,8 +12,10 @@ from pydantic import BaseModel, Field
 
 from mllpbench.api.deps import get_auth, get_store, require_user
 from mllpbench.api.help_text import API_HELP, FIELD_HELP
+from mllpbench.framing.mllp_codec import wrap_hl7_body
 from mllpbench.hl7.message_builder import build_oru_r01
 from mllpbench.hl7.segment_lexicon import CLINICAL_NOTES, all_segments, lookup_field_help
+from mllpbench.hl7.seg_len_audit import build_seg_len_lie_message
 from mllpbench.ingest.hex_preview import hex_dump
 from mllpbench.ingest.pipeline import IngestPipeline
 from mllpbench.ledger.archive_reader import ArchiveReader
@@ -21,7 +23,7 @@ from mllpbench.ledger.status_codes import STATUS_LABELS
 from mllpbench.router.narratives import ROUTE_NARRATIVES
 from mllpbench.router.profiles import PROFILES
 from mllpbench.seg_catalog.registry import catalog_summary, list_catalog
-from mllpbench.settings import HOST_PORT, STATIC_DIR
+from mllpbench.settings import HOST_PORT, MLLPBENCH_FIXTURES, STATIC_DIR
 from mllpbench.store.repos import MessageRepo, PatientRepo, QueueStatsRepo, RejectRepo
 
 
@@ -174,6 +176,41 @@ def create_app() -> FastAPI:
         pipe = IngestPipeline(get_store())
         report = pipe.ingest_text(text, source_facility="LAB")
         return {"ok": True, "payload_text": text, "report": report.__dict__}
+
+    @app.post("/api/ingest/sample_slg03")
+    def ingest_slg03(user: dict = Depends(require_user)):
+        """检验口 · 单条 ML-SLG-03 虚报段消息（乙路径：只进拒收廊留证）。"""
+        fixture = MLLPBENCH_FIXTURES / "hl7_samples" / "ml_slg_03.hl7"
+        if fixture.is_file():
+            text = fixture.read_text(encoding="utf-8")
+        else:
+            text = build_seg_len_lie_message()
+        pipe = IngestPipeline(get_store())
+        report = pipe.ingest_text(text, source_facility="LAB")
+        return {"ok": True, "payload_text": text, "report": report.__dict__}
+
+    @app.post("/api/ingest/sample_slg03_batch")
+    def ingest_slg03_batch(user: dict = Depends(require_user)):
+        """检验口 · 同批混装：合规 ORU 与 ML-SLG-03 同批 MLLP 送达。
+
+        乙路径下合规消息照常升册，虚报段消息单独剥入拒收廊，各自计账。
+        """
+        good = build_oru_r01(
+            control_id="SLG03-GOOD",
+            patient_id="P10001",
+            patient_name="张三",
+            placer_order="ORD0301",
+            obx_value="7.1",
+        )
+        lie = build_seg_len_lie_message()
+        blob = wrap_hl7_body(good) + wrap_hl7_body(lie)
+        pipe = IngestPipeline(get_store())
+        reports = pipe.ingest_bytes(blob, source_facility="LAB")
+        return {
+            "ok": True,
+            "reports": [item.__dict__ for item in reports],
+            "hex_preview": hex_dump(blob, max_bytes=256),
+        }
 
     @app.post("/api/tools/wrap")
     def wrap_tool(body: IngestTextBody, user: dict = Depends(require_user)):

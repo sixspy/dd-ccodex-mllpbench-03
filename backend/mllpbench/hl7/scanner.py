@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from mllpbench.framing.constants import MAX_SEGMENTS_PER_MESSAGE
 from mllpbench.hl7.fields import EncodingDelimiters, field_count_declared, parse_msh_delimiters, split_segment
+from mllpbench.hl7.seg_len_audit import audit_segment
 
 
 class Hl7ScanError(ValueError):
@@ -78,5 +79,10 @@ def scan_message(text: str) -> Hl7Message:
             seg.issues.append("msh_short")
         if name and len(name) != 3:
             seg.issues.append("bad_segment_name")
+        # 切口 mllpbench-03：SEG 段声明字节长度与实际剩余字节余量对账
+        seg_len_issue = audit_segment(name, parts, raw)
+        if seg_len_issue is not None:
+            seg.issues.append(seg_len_issue)
+            issues.append(seg_len_issue)
         segments.append(seg)
     return Hl7Message(segments=segments, delimiters=delims, issues=issues)

@@ -45,7 +45,9 @@
             <li v-for="cut in items" :key="cut.slug">
               <span class="slug">{{ cut.slug }}</span>
               <span>{{ cut.title }}</span>
-              <span class="pill stub" v-if="!cut.wired">空桩</span>
+              <span class="pill ok" v-if="cut.wired">已接线{{ cut.policy_path ? ' · ' + cut.policy_path + '路径' : '' }}</span>
+              <span class="pill stub" v-else>空桩</span>
+              <small v-if="cut.wired && cut.landing_policy" class="muted">口径：{{ cut.landing_policy }}</small>
             </li>
           </ul>
         </div>

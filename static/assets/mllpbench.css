@@ -342,3 +342,58 @@ th {
 .mt-2 { margin-top: 1rem; }
 .mb-1 { margin-bottom: 0.5rem; }
 .mb-2 { margin-bottom: 1rem; }
+
+/* 切口 mllpbench-03：虚报段处置三处页面统一警示口径，杜绝假绿 */
+.status-reject {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.status-ok {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.reject-banner {
+  margin: 0.75rem 0;
+  padding: 0.7rem 0.85rem;
+  background: rgba(255, 107, 107, 0.12);
+  border: 1px solid rgba(255, 107, 107, 0.55);
+  border-left: 4px solid var(--danger);
+  border-radius: 8px;
+  color: #ffd6d6;
+}
+
+.reject-banner p {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+}
+
+.evidence-box {
+  margin: 0.4rem 0;
+  padding: 0.5rem 0.6rem;
+  background: #101820;
+  border-radius: 8px;
+  border-left: 3px solid var(--danger);
+}
+
+.evidence-box p {
+  margin: 0.2rem 0;
+  font-size: 0.78rem;
+}
+
+.payload-pre,
+.hex-box {
+  margin: 0.35rem 0 0;
+  padding: 0.45rem;
+  max-height: 220px;
+  overflow: auto;
+  background: #0c1218;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: #c8d6e5;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.74rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

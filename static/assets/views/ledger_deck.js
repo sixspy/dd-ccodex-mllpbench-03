@@ -33,11 +33,17 @@
           );
         });
       },
+      landedCount: function () {
+        return this.rows.filter(function (row) {
+          return row.status === "landed" || row.status === "in_transit";
+        }).length;
+      },
     },
     template: `
     <section class="panel ledger-deck">
       <header>
         <h2>落地册甲板</h2>
+        <p class="muted">在册 {{ landedCount() }} 条（在途/已落地）；seg_len_lie 拒收消息不入此册。</p>
         <input v-model="filter" placeholder="按控制号或消息类型筛选" />
       </header>
       <table>
@@ -49,13 +55,14 @@
             <td>{{ row.id }}</td>
             <td>{{ row.control_id }}</td>
             <td>{{ row.message_type }}</td>
-            <td><span class="pill">{{ row.status_label || row.status }}</span></td>
+            <td><span :class="row.status === 'rejected' ? 'pill status-reject' : 'pill'">{{ row.status_label || row.status }}</span></td>
             <td>{{ row.route_profile }}</td>
             <td>{{ row.byte_size }}</td>
           </tr>
         </tbody>
       </table>
       <p v-if="loading" class="muted">加载中…</p>
+      <p v-if="!loading && !rows.length" class="muted">落地册暂无记录。</p>
     </section>
     `,
   };
